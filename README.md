@@ -22,7 +22,8 @@ social_bt_nodes/
 ├── launch/               # example launch files
 └── node_descriptions/
     ├── social_bt_nodes.yaml
-    └── all_social_bt_nodes.yaml
+    ├── social_bt_nodes_neutral.yaml      # generation catalog without application-specific examples
+    └── social_bt_nodes_neutral_v2.yaml   # generation catalog: reviewed descriptions, no deployment ports
 ```
 
 ## Registered BT nodes (XML names)
@@ -74,7 +75,7 @@ so they use the simple_hri services (`/extract_service`, `/yesno_service`).
 | Node | Required input ports | Optional input ports | Output ports |
 | --- | --- | --- | --- |
 | IsDetected | - | target_frame (target), base_frame (base_link), timeout (0.5 s) | detected_frame |
-| SetPerceptionTarget | target | service_name (/set_perception_target) | frame_id |
+| SetPerceptionTarget | target | service_name (/perception_system/start_detection), target_frame (target) | frame_id |
 
 ### Support
 
@@ -86,7 +87,11 @@ so they use the simple_hri services (`/extract_service`, `/yesno_service`).
 ## Runtime behavior notes
 
 - Most service/action based nodes are asynchronous StatefulActionNode implementations and can return RUNNING while waiting.
-- Spin is an asynchronous action that keeps rotating and returns RUNNING until halted.
+- Spin is an asynchronous action that keeps rotating and returns RUNNING until halted; halting it publishes a zero twist, so the base stops.
+- MoveTowards always returns RUNNING. When the target transform is older than 0.5 s (the target is no longer published, e.g. lost by the perception system) or cannot be looked up, it publishes a zero twist and stands still until the target is seen again; halting it also stops the robot.
+- IsTargetStatic compares the target's position now and `min_static_time_sec` ago in a fixed frame (`base_frame`, default `odom`; use `map` or `odom`), so the robot's own motion does not count as the target's stillness. Its TF buffer keeps 30 s of history: `min_static_time_sec` must be below 30 s (otherwise FAILURE with `bt_config_error`), and the node fails until it has `min_static_time_sec` of history of the frame.
+- Speak, AskYesNoQuestion and AskOpenQuestion fill `{key}` placeholders inside their text (`text`, `question`) with the keys' string values (include/social_bt_nodes/bt_template.hpp), e.g. `question="Is {person_name} right?"`. If a key cannot be read, the text is said as written, braces included.
+- Extract fails, writing nothing, when the extraction service answers `NONE` (the field is not in the text; code `bt_value_not_found`) or an `ERROR: ...` message (code `execution_error`); a value is written to `extracted_info` only on SUCCESS.
 - StopCurrentTask subscribes to an Empty event topic and returns SUCCESS once per received event, then returns FAILURE until a new event arrives.
 - Failure details are written with bt_failure(...) to the blackboard key bt_last_failure.
 
@@ -141,7 +146,7 @@ colcon build --packages-select social_bt_nodes
 source install/setup.bash
 ```
 
-Key dependencies include rclcpp, rclcpp_action, behaviortree_cpp, tf2_ros, nav2_msgs, simple_hri_interfaces, simple_perception_interfaces, nao_pos_interfaces, and nao_led_interfaces.
+Key dependencies include rclcpp, rclcpp_action, behaviortree_cpp, tf2_ros, nav2_msgs, simple_hri_interfaces and perception_system_interfaces (perception: [perception_system](https://github.com/geriabot/perception_system); SetPerceptionTarget opens a detection request and a target frame request on `/perception_system`). The NAO nodes (NaoFollow, FollowDynamic, NaoPosition, NaoSetLeds) are built only when nao_lola_sensor_msgs, nao_pos_interfaces and nao_led_interfaces are found.
 
 ## Using the plugin in another package
 

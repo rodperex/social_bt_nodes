@@ -135,13 +135,8 @@ bt_nodes:
         direction: "Input"
         type: "string"
         description: "Velocity command topic (optional, default: /cmd_vel)."
-      - name: "touch_topic"
-        direction: "Input"
-        type: "string"
-        description: "Touch sensor topic (optional, default: /sensors/touch)."
     return:
       RUNNING: "Publishes angular velocity commands on every tick to keep rotating in place."
-
   - name: "IsAvailable"
     type: "Condition"
     description: "Checks whether requested items are available. IMPORTANT format rule: both 'available_items' and 'items' are STRING ports, not YAML arrays. Provide values as semicolon-separated text (e.g. 'item_a;item_b;item_c'), as a single blackboard variable (e.g. '{items_str}'), or as multiple blackboard variables separated by ';' (e.g. '{item_1};{item_2};{item_3}'). Do NOT pass list literals like '[item_a, item_b]' or YAML list syntax with '-'. Returns SUCCESS if all items are available and FAILURE if any item is unavailable. Use as a boolean condition inside control flow (e.g. Fallback). When SUCCESS, the same 'items' input variable already holds the confirmed value — do NOT create separate output variables for the confirmed items. Optionally writes the list of unavailable items to 'unavailable_items'."
