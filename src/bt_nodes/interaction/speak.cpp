@@ -1,73 +1,7 @@
 #include "social_bt_nodes/bt_nodes/interaction/speak.hpp"
 #include "social_bt_nodes/bt_failure.hpp"
 
-#include <cctype>
-
-namespace
-{
-
-std::string trim_copy(const std::string & value)
-{
-  std::size_t start = 0;
-  while (start < value.size() && std::isspace(static_cast<unsigned char>(value[start]))) {
-    ++start;
-  }
-  std::size_t end = value.size();
-  while (end > start && std::isspace(static_cast<unsigned char>(value[end - 1]))) {
-    --end;
-  }
-  return value.substr(start, end - start);
-}
-
-bool resolve_blackboard_template(
-  const std::string & raw,
-  const BT::Blackboard::Ptr & blackboard,
-  std::string & resolved,
-  std::string & error)
-{
-  resolved.clear();
-  bool saw_placeholder = false;
-  std::size_t pos = 0;
-
-  while (pos < raw.size()) {
-    const std::size_t open = raw.find('{', pos);
-    if (open == std::string::npos) {
-      resolved += raw.substr(pos);
-      break;
-    }
-
-    resolved += raw.substr(pos, open - pos);
-    const std::size_t close = raw.find('}', open + 1);
-    if (close == std::string::npos) {
-      error = "unmatched '{' in text template: '" + raw + "'";
-      return false;
-    }
-
-    const std::string key = trim_copy(raw.substr(open + 1, close - open - 1));
-    if (key.empty()) {
-      error = "empty blackboard key in text template: '" + raw + "'";
-      return false;
-    }
-
-    try {
-      resolved += blackboard->get<std::string>(key);
-    } catch (const std::exception & e) {
-      error = "blackboard key '" + key + "' unavailable in text template: " + e.what();
-      return false;
-    }
-
-    saw_placeholder = true;
-    pos = close + 1;
-  }
-
-  if (!saw_placeholder) {
-    error = "template contains no blackboard placeholders";
-    return false;
-  }
-  return true;
-}
-
-}  // namespace
+#include "social_bt_nodes/bt_template.hpp"
 
 namespace social_bt_nodes
 {

@@ -1,6 +1,7 @@
 #include "social_bt_nodes/bt_nodes/interaction/ask_yes_no_question.hpp"
 #include <chrono>
 #include "social_bt_nodes/bt_failure.hpp"
+#include "social_bt_nodes/bt_template.hpp"
 
 namespace social_bt_nodes
 {
@@ -46,6 +47,19 @@ BT::NodeStatus AskYesNoQuestion::onStart()
   }
   if (!getInput("timeout", timeout_ms_)) {
     timeout_ms_ = 10000;
+  }
+
+  // {key} inside the question is filled from the blackboard, as in Speak (bt_template.hpp); if a
+  // key cannot be read, the question is said as written
+  {
+    std::string resolved;
+    std::string resolve_error;
+    if (resolve_blackboard_template(question_, config().blackboard, resolved, resolve_error)) {
+      question_ = resolved;
+    } else if (resolve_error.find("no blackboard placeholders") == std::string::npos) {
+      RCLCPP_WARN(node_->get_logger(), "AskYesNoQuestion: template resolution warning: %s",
+        resolve_error.c_str());
+    }
   }
 
   // Speak the question first, Ask-style.
