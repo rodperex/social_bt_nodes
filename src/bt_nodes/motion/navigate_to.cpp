@@ -245,8 +245,6 @@ void NavigateTo::feedback_callback(
 void NavigateTo::result_callback(
   const GoalHandleNavigateToPose::WrappedResult & result)
 {
-  goal_completed_ = true;
-
   switch (result.code) {
     case rclcpp_action::ResultCode::SUCCEEDED:
       RCLCPP_INFO(node_->get_logger(), "NavigateTo: Goal succeeded");
@@ -268,6 +266,9 @@ void NavigateTo::result_callback(
       goal_succeeded_ = false;
       break;
   }
+  // Last: the BT thread reads goal_completed_ and then goal_succeeded_ (and error_msg_), so the
+  // outcome must be set before the completion becomes visible
+  goal_completed_ = true;
 }
 
 geometry_msgs::msg::PoseStamped NavigateTo::create_goal_pose_from_coordinates(

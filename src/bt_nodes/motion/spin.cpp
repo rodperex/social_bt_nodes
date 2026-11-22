@@ -70,13 +70,10 @@ BT::NodeStatus SpinSearch::onRunning()
 void SpinSearch::onHalted()
 {
   RCLCPP_INFO(node_->get_logger(), "Search halted");
-  
-  auto twist_msg = geometry_msgs::msg::Twist();
-  twist_msg.angular.z = angular_speed_;
 
-  cmd_vel_pub_->publish(twist_msg);
-
-  // stop_robot();
+  // Halting must stop the robot: publish a zero twist (it used to publish the spin command again,
+  // which left the base turning until the velocity controller's command timeout)
+  stop_robot();
 }
 
 void SpinSearch::stop_robot()

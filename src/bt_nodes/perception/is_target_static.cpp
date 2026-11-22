@@ -17,7 +17,10 @@ IsTargetStatic::IsTargetStatic(const std::string & name, const BT::NodeConfig & 
   }
   node_ = node_any;
 
-  tf_buffer_ = std::make_shared<tf2_ros::Buffer>(node_->get_clock());
+  // The node's own TF history: kHistorySec, so that min_static_time_sec values of 10 s or more can
+  // succeed (the default buffer keeps 10 s, and the past position was then never found)
+  tf_buffer_ = std::make_shared<tf2_ros::Buffer>(
+    node_->get_clock(), tf2::durationFromSec(kHistorySec));
   tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
 }
 
@@ -26,7 +29,9 @@ BT::NodeStatus IsTargetStatic::tick()
   std::string target_frame = "target";
   getInput("target_frame", target_frame);
 
-  std::string base_frame = "base_link";
+  // The displacement is measured in a fixed frame (default odom): in base_link, a target that keeps
+  // its distance to a moving robot (a person followed by the robot) looked static
+  std::string base_frame = "odom";
   getInput("base_frame", base_frame);
 
   double min_static_time_sec = 5.0;
@@ -42,6 +47,14 @@ BT::NodeStatus IsTargetStatic::tick()
     return bt_failure(
       config(), registrationName(),
       "min_static_time_sec must be non-negative",
+      "bt_config_error");
+  }
+
+  if (min_static_time_sec >= kHistorySec) {
+    return bt_failure(
+      config(), registrationName(),
+      "min_static_time_sec must be below " + std::to_string(static_cast<int>(kHistorySec)) +
+      " s (the TF history kept by the node)",
       "bt_config_error");
   }
 

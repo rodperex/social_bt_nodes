@@ -1,6 +1,7 @@
 #ifndef SOCIAL_BT_NODES__BT_NODES__MOTION__NAVIGATE_TO_HPP_
 #define SOCIAL_BT_NODES__BT_NODES__MOTION__NAVIGATE_TO_HPP_
 
+#include <atomic>
 #include <chrono>
 #include <memory>
 #include <string>
@@ -88,9 +89,10 @@ private:
   std::chrono::steady_clock::time_point start_steady_time_;
   double timeout_;
   std::string error_msg_;
-  bool goal_accepted_;
-  bool goal_completed_;
-  bool goal_succeeded_;
+  // Written by the action client callbacks, read by the BT thread
+  std::atomic<bool> goal_accepted_;
+  std::atomic<bool> goal_completed_;
+  std::atomic<bool> goal_succeeded_;
 };
 
 }  // namespace social_bt_nodes

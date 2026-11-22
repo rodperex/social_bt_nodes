@@ -2,8 +2,10 @@
 #include "behaviortree_cpp/bt_factory.h"
 #include "social_bt_nodes/bt_failure.hpp"
 #include "social_bt_nodes/bt_nodes/motion/follow.hpp"
+#ifdef SOCIAL_BT_NODES_WITH_NAO
 #include "social_bt_nodes/bt_nodes/motion/nao/nao_follow.hpp"
 #include "social_bt_nodes/bt_nodes/motion/nao/nao_follow_dynamic.hpp"
+#endif
 #include "social_bt_nodes/bt_nodes/motion/spin_search.hpp"
 #include "social_bt_nodes/bt_nodes/motion/navigate_to.hpp"
 #include "social_bt_nodes/bt_nodes/motion/move_forward.hpp"
@@ -15,6 +17,7 @@
 #include "social_bt_nodes/bt_nodes/perception/get_distance.hpp"
 #include "social_bt_nodes/bt_nodes/perception/is_aligned.hpp"
 #include "social_bt_nodes/bt_nodes/perception/is_farther_than.hpp"
+#include "social_bt_nodes/bt_nodes/perception/is_closer_than.hpp"
 #include "social_bt_nodes/bt_nodes/perception/is_target_static.hpp"
 #include "social_bt_nodes/bt_nodes/interaction/speak.hpp"
 #include "social_bt_nodes/bt_nodes/interaction/speak_reactive.hpp"
@@ -23,8 +26,10 @@
 #include "social_bt_nodes/bt_nodes/interaction/listen.hpp"
 #include "social_bt_nodes/bt_nodes/interaction/extract.hpp"
 #include "social_bt_nodes/bt_nodes/interaction/ask_yes_no_question.hpp"
+#ifdef SOCIAL_BT_NODES_WITH_NAO
 #include "social_bt_nodes/bt_nodes/interaction/nao/nao_position.hpp"
 #include "social_bt_nodes/bt_nodes/interaction/nao/nao_set_leds.hpp"
+#endif
 #include "social_bt_nodes/bt_nodes/support/is_available.hpp"
 #include "social_bt_nodes/bt_nodes/support/set_ros2_param.hpp"
 #include "social_bt_nodes/bt_nodes/support/is_true.hpp"
@@ -38,10 +43,12 @@ BT_REGISTER_NODES(factory)
   social_bt_nodes::bt_register_node_description("GetNavLocation", social_bt_nodes::GetNavLocation::node_description);
   factory.registerNodeType<social_bt_nodes::Follow>("Follow");
   social_bt_nodes::bt_register_node_description("Follow", social_bt_nodes::Follow::node_description);
+#ifdef SOCIAL_BT_NODES_WITH_NAO
   factory.registerNodeType<social_bt_nodes::NaoFollow>("NaoFollow");
   social_bt_nodes::bt_register_node_description("NaoFollow", social_bt_nodes::NaoFollow::node_description);
   factory.registerNodeType<social_bt_nodes::NaoFollowDynamic>("FollowDynamic");
   social_bt_nodes::bt_register_node_description("FollowDynamic", social_bt_nodes::NaoFollowDynamic::node_description);
+#endif
   factory.registerNodeType<social_bt_nodes::SpinSearch>("Spin");
   social_bt_nodes::bt_register_node_description("Spin", social_bt_nodes::SpinSearch::node_description);
   factory.registerNodeType<social_bt_nodes::NavigateTo>("NavigateTo");
@@ -64,6 +71,8 @@ BT_REGISTER_NODES(factory)
   social_bt_nodes::bt_register_node_description("IsAligned", social_bt_nodes::IsAligned::node_description);
   factory.registerNodeType<social_bt_nodes::IsFartherThan>("IsFartherThan");
   social_bt_nodes::bt_register_node_description("IsFartherThan", social_bt_nodes::IsFartherThan::node_description);
+  factory.registerNodeType<social_bt_nodes::IsCloserThan>("IsCloserThan");
+  social_bt_nodes::bt_register_node_description("IsCloserThan", social_bt_nodes::IsCloserThan::node_description);
   factory.registerNodeType<social_bt_nodes::IsTargetStatic>("IsTargetStatic");
   social_bt_nodes::bt_register_node_description("IsTargetStatic", social_bt_nodes::IsTargetStatic::node_description);
   factory.registerNodeType<social_bt_nodes::Speak>("Speak");
@@ -84,10 +93,12 @@ BT_REGISTER_NODES(factory)
   social_bt_nodes::bt_register_node_description("IsAvailable", social_bt_nodes::IsAvailable::node_description);
   factory.registerNodeType<social_bt_nodes::IsTrue>("IsTrue");
   social_bt_nodes::bt_register_node_description("IsTrue", social_bt_nodes::IsTrue::node_description);
+#ifdef SOCIAL_BT_NODES_WITH_NAO
   factory.registerNodeType<social_bt_nodes::NaoPosition>("NaoPosition");
   social_bt_nodes::bt_register_node_description("NaoPosition", social_bt_nodes::NaoPosition::node_description);
   factory.registerNodeType<social_bt_nodes::NaoSetLeds>("NaoSetLeds");
   social_bt_nodes::bt_register_node_description("NaoSetLeds", social_bt_nodes::NaoSetLeds::node_description);
+#endif
   factory.registerNodeType<social_bt_nodes::SetRos2Param>("SetRos2Param");
   social_bt_nodes::bt_register_node_description("SetRos2Param", social_bt_nodes::SetRos2Param::node_description);
   factory.registerNodeType<social_bt_nodes::StopCurrentTask>("StopCurrentTask");

@@ -52,6 +52,10 @@ public:
 private:
   void stop_robot();
 
+  // Maximum age of the target transform; older counts as lost (the perception conditions'
+  // default 'timeout')
+  static constexpr double kTargetStaleSec = 0.5;
+
   rclcpp::Node::SharedPtr node_;
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_pub_;
   std::shared_ptr<tf2_ros::Buffer> tf_buffer_;

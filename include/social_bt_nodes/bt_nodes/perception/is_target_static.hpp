@@ -27,12 +27,17 @@ public:
   {
     return {
       BT::InputPort<std::string>("target_frame", "target", "Target TF frame to evaluate"),
-      BT::InputPort<std::string>("base_frame", "base_link", "Base TF frame for reference"),
-      BT::InputPort<double>("min_static_time_sec", 5.0, "Required stillness duration in seconds"),
+      BT::InputPort<std::string>("base_frame", "odom",
+        "Fixed TF frame in which the displacement is measured (odom or map)"),
+      BT::InputPort<double>("min_static_time_sec", 5.0,
+        "Required stillness duration in seconds (below the 30 s of TF history)"),
       BT::InputPort<double>("position_epsilon", 0.25, "Maximum displacement in metres consiodered static"),
       BT::InputPort<double>("timeout", 0.5, "Maximum TF wait/staleness threshold in seconds")
     };
   }
+
+  // TF history kept by the node (s); min_static_time_sec must be below it
+  static constexpr double kHistorySec = 30.0;
 
 private:
   rclcpp::Node::SharedPtr node_;

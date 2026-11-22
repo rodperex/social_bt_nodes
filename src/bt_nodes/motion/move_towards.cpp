@@ -121,6 +121,19 @@ BT::NodeStatus MoveTowards::onRunning()
       tf2::TimePointZero,
       tf2::durationFromSec(0.5));
 
+    // A lost target is not followed: lookupTransform(TimePointZero) returns the last pose in the
+    // buffer, so a target that is no longer published would be chased for the whole TF cache.
+    // As the perception conditions, a transform older than kTargetStaleSec counts as lost: stand
+    // still (zero twist) and stay RUNNING
+    const double age = (node_->now() - rclcpp::Time(transform.header.stamp)).seconds();
+    if (age > kTargetStaleSec) {
+      RCLCPP_WARN_THROTTLE(node_->get_logger(), *node_->get_clock(), 1000,
+        "MoveTowards: target '%s' not seen for %.2f s, standing still", target_frame_.c_str(), age);
+      stop_robot();
+      last_time_ = node_->now();
+      return BT::NodeStatus::RUNNING;
+    }
+
     // Extract position
     double target_x = transform.transform.translation.x;
     double target_y = transform.transform.translation.y;
