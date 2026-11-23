@@ -1,0 +1,350 @@
+bt_nodes:
+- name: Speak
+  type: Action
+  description: 'Says a text aloud with the robot''s text-to-speech and waits until it has been spoken; it only speaks:
+    it does not listen or capture a reply. Kind: action. Duration: takes some time (RUNNING meanwhile), then ends
+    by itself with SUCCESS or FAILURE.'
+  ports:
+  - name: text
+    direction: Input
+    type: string
+    description: 'Text to say (required): a literal (text="Good afternoon."), one blackboard key (text="{message}"),
+      or a literal containing keys (text="Nice to meet you, {person_name}."); each {key} inside the text is filled
+      with its current text value. If a key in the text has not been written, the text is said as written, braces
+      included.'
+  return:
+    SUCCESS: The text has been spoken.
+    FAILURE: '''text'' is missing, or the speech service is unavailable or failed.'
+- name: AskYesNoQuestion
+  type: Action
+  description: 'Says a yes/no question aloud, listens to the reply and interprets it; the status is the answer:
+    SUCCESS for yes, FAILURE for no (an unclear reply counts as no). Kind: action. Duration: takes some time (RUNNING
+    meanwhile), then ends by itself with SUCCESS or FAILURE. Acts on: person. Writes: on SUCCESS it writes confirmed;
+    on FAILURE it writes nothing. The node itself is the check: put it first in the branch that must run on yes
+    (e.g. first in a Sequence that is the first child of a Fallback whose second child handles no); no further check
+    of its output is needed. It asks aloud every time it runs: to act later on an answer already given, read ''confirmed''
+    with IsTrue instead of asking again. If either answer is acceptable, wrap it in ForceSuccess.'
+  ports:
+  - name: question
+    direction: Input
+    type: string
+    description: 'Question to say (required): a literal (question="Is that right?") or one blackboard key holding
+      the whole question.'
+  - name: confirmed
+    direction: Output
+    type: bool
+    description: 'Output (bool): true for yes, false for no; written only when a reply was interpreted. Bind it
+      only if a later node or step needs the answer.'
+  return:
+    SUCCESS: The reply was yes. Writes true to 'confirmed'.
+    FAILURE: The reply was no or unclear. Writes false to 'confirmed' in that case. It also fails, writing nothing,
+      when nobody replied, the speech services failed, or 'question' is missing.
+- name: AskOpenQuestion
+  type: Action
+  description: 'Says a question aloud and captures the spoken reply as text. Kind: action. Duration: takes some
+    time (RUNNING meanwhile), then ends by itself with SUCCESS or FAILURE. Acts on: person. Writes: on SUCCESS it
+    writes answer; on FAILURE it writes nothing. The reply is the whole transcribed sentence (e.g. ''I think it
+    was the blue one, thanks''), not a clean value: when one value is needed (to say it back, check it against a
+    list, or find it on the map), pass the answer through Extract first.'
+  ports:
+  - name: question
+    direction: Input
+    type: string
+    description: 'Question to say (required): a literal or one blackboard key holding the whole question.'
+  - name: answer
+    direction: Output
+    type: string
+    description: 'Output: the full transcription of the reply, written on SUCCESS.'
+  return:
+    SUCCESS: A reply was heard; writes it to 'answer'.
+    FAILURE: '''question'' is missing, nobody replied within the listening time, or the speech services failed.'
+- name: NavigateTo
+  type: Action
+  description: 'Drives the robot to a known map location with the navigation system, avoiding obstacles. Kind: action.
+    Duration: takes some time (RUNNING meanwhile), then ends by itself with SUCCESS or FAILURE. Acts on: place.'
+  ports:
+  - name: target
+    direction: Input
+    type: string
+    description: 'Name of a map location (required): a location named in the task, or the location written by GetNavLocation
+      (e.g. target="{place_location}"). Never free text such as a spoken answer.'
+  return:
+    SUCCESS: The robot reached the location.
+    FAILURE: '''target'' is missing or unwritten, the location is unknown or unreachable (goal rejected or aborted),
+      navigation is unavailable, or it took longer than 300 s.'
+- name: IsDetected
+  type: Condition
+  description: 'Checks whether the perception system sees, right now, an object of the class chosen with SetPerceptionTarget
+    (tracked as the TF frame ''target''). Kind: condition. Duration: decides at once (one tick). Acts on: target.
+    Requires: perception_target_set (set by SetPerceptionTarget). Writes: on SUCCESS it writes detected_frame; on
+    FAILURE it writes nothing. It has no input for what to look for: it cannot check a place, a name, a list or
+    an answer. To look for another class, run SetPerceptionTarget first. To search or wait until something is seen,
+    make it the first child of a ReactiveFallback whose second child is a long-running action (e.g. Spin), under
+    a Timeout.'
+  ports:
+  - name: detected_frame
+    direction: Output
+    type: string
+    description: 'Optional output: the name of the tracked frame (''target''), written on SUCCESS. It is not an
+      input; usually not needed, since the other perception nodes use ''target'' by default.'
+  return:
+    SUCCESS: An object of the chosen class is in view.
+    FAILURE: Nothing of that class is in view (or it was last seen more than 0.5 s ago). Before anything has ever
+      been seen, the check waits up to 0.5 s.
+- name: SetPerceptionTarget
+  type: Action
+  description: 'Tells the perception system which object class to look for and track (one class at a time: a new
+    call replaces the previous one; target="none" stops it). Kind: action. Duration: takes some time (RUNNING meanwhile),
+    then ends by itself with SUCCESS or FAILURE. Acts on: target. The tracked object is then published as the TF
+    frame ''target'': IsDetected checks it, and IsAligned, IsFartherThan, IsTargetStatic and MoveTowards follow
+    it with target_frame="target" (their default where they have one). Never pass the class name (e.g. ''person'')
+    as a frame. Use it once before the nodes that need the target, not inside a loop or a reactive parent (every
+    run restarts the request).'
+  ports:
+  - name: target
+    direction: Input
+    type: string
+    description: 'Object class to look for (required): a standard detector class name such as ''person'', ''chair'',
+      ''vase'', ''bicycle''; not an individual or a role (e.g. not ''person_1''), and not a place.'
+  return:
+    SUCCESS: The perception system tracks the class and publishes the frame 'target'.
+    FAILURE: '''target'' is missing, or the perception system is unavailable or refused the class.'
+- name: Extract
+  type: Action
+  description: 'Picks one piece of information (e.g. a person''s name, a date, a place, an object) out of a free-form
+    text such as a spoken answer, using a language model, and writes it as a short value. Kind: action. Duration:
+    takes some time (RUNNING meanwhile), then ends by itself with SUCCESS or FAILURE. Acts on: text. Writes: on
+    SUCCESS it writes extracted_info; on FAILURE it writes nothing. One field per node: for several fields use one
+    Extract per field, each with its own output key. It does not find map locations (use GetNavLocation) and does
+    not check the value (use IsAvailable).'
+  ports:
+  - name: interest
+    direction: Input
+    type: string
+    description: The one field to extract, in plain words (required; e.g. 'person name'). Not a list of fields.
+  - name: text
+    direction: Input
+    type: string
+    description: Text to extract from (required), usually the 'answer' of AskOpenQuestion.
+  - name: extracted_info
+    direction: Output
+    type: string
+    description: 'Output: the extracted value, written on SUCCESS; several values of the field are separated by
+      '';''.'
+  return:
+    SUCCESS: Writes the value to 'extracted_info'.
+    FAILURE: The field is not in the text (nothing is written), 'interest' or 'text' is missing, or the extraction
+      service is unavailable or failed.
+- name: Spin
+  type: Action
+  description: 'Rotates the robot in place at a constant speed. Kind: action. Duration: never ends by itself: it
+    keeps running until something stops it (write it with `run` and an ending: until / while / for_seconds / max_seconds).
+    It stops only when the tree halts it, e.g. as the second child of a ReactiveFallback whose first child (such
+    as IsDetected) succeeds, or through a Timeout. Never put nodes after it in a plain Sequence.'
+  ports:
+  - name: angular_speed
+    direction: Input
+    type: double
+    description: Rotation speed in rad/s, positive = to the left, negative = to the right (optional, default 0.5).
+  return:
+    RUNNING: 'Always: it keeps rotating until the tree halts it; halting it stops the rotation.'
+- name: IsAvailable
+  type: Condition
+  description: 'Generic membership check: whether every requested value is in a list of accepted values given by
+    the task, whatever the list stands for. Kind: condition. Duration: decides at once (one tick). Acts on: value.
+    Writes: on SUCCESS it writes unavailable_items; on FAILURE it writes unavailable_items. Matching ignores case
+    and surrounding spaces but is otherwise exact, so the requested value must be a clean value (from Extract or
+    a literal), not a whole sentence. It also compares two values (items="{a}" available_items="{b}"). The node
+    itself is the check: SUCCESS if every value is in the list, FAILURE otherwise; put it first in the branch that
+    needs the value accepted. Lists are '';''-separated text, never YAML lists or ''[a, b]''.'
+  ports:
+  - name: available_items
+    direction: Input
+    type: string
+    description: 'Accepted values separated by '';'' (required): a literal such as ''value_a;value_b;value_c'' (write
+      the list given by the task here), or one key holding such a text.'
+  - name: items
+    direction: Input
+    type: string
+    description: 'Value(s) to check, separated by '';'' (required): usually the one key written by Extract.'
+  - name: unavailable_items
+    direction: Output
+    type: string
+    description: 'Optional output (text): the requested values absent from the list ('''' on SUCCESS). Say it in
+      the branch that handles FAILURE; it is not a bool, never test it with IsTrue.'
+  return:
+    SUCCESS: Every requested value is in the list.
+    FAILURE: At least one requested value is not in the list, or a port is missing or unwritten. Writes the requested
+      values absent from the list to 'unavailable_items'.
+- name: IsTrue
+  type: Condition
+  description: 'Checks a yes/no (bool) value on the blackboard: SUCCESS if true, FAILURE if false or never written.
+    Kind: condition. Duration: decides at once (one tick). Acts on: value. Use it to act on a yes/no answer obtained
+    earlier, typically AskYesNoQuestion''s ''confirmed'' kept from a previous step. Not needed right after AskYesNoQuestion
+    (that node already fails on no). Only for bool values, never for texts or lists. An unwritten key fails, so
+    an Inverter around it succeeds.'
+  ports:
+  - name: value
+    direction: Input
+    type: bool
+    description: Boolean value to evaluate (required).
+  return:
+    SUCCESS: The value is true.
+    FAILURE: The value is false, or 'value' is missing or has never been written.
+- name: GetNavLocation
+  type: Action
+  description: 'Finds the known map location that matches a short description, by matching its words against the
+    names and keywords of the locations known to the robot, and writes that location''s name for NavigateTo. Kind:
+    action. Duration: decides at once (one tick). Acts on: place. Writes: on SUCCESS it writes location_frame; on
+    FAILURE it writes nothing. Give it a short value (from Extract or the task), not a whole sentence.'
+  ports:
+  - name: location_description
+    direction: Input
+    type: string
+    description: Description of the location to navigate to (required). Can be a hardcoded literal or a blackboard
+      reference written by a previous node.
+  - name: location_frame
+    direction: Output
+    type: string
+    description: The navigation frame corresponding to the location description.
+  return:
+    SUCCESS: Writes the matching location name to 'location_frame'.
+    FAILURE: '''location_description'' is missing or empty, or no known location matches it.'
+- name: IsAligned
+  type: Condition
+  description: 'Checks if the robot is facing a target TF frame, within a specified angular threshold. Kind: condition.
+    Duration: decides at once (one tick). Acts on: frame. Requires: perception_target_set (set by SetPerceptionTarget).
+    To turn until facing the frame, use ReactiveFallback(IsAligned, Spin).'
+  ports:
+  - name: target_frame
+    direction: Input
+    type: string
+    description: 'TF frame to face (required): ''target'' for the object tracked after SetPerceptionTarget, or a
+      map location name.'
+  - name: base_frame
+    direction: Input
+    type: string
+    description: 'Base TF frame for reference (optional, default: base_link).'
+  - name: angle_threshold
+    direction: Input
+    type: double
+    description: 'Angular threshold in radians for considering ''aligned'' (optional, default: 0.5).'
+  - name: timeout
+    direction: Input
+    type: double
+    description: 'Maximum wait/staleness threshold in seconds for the target transform (optional, default: 0.5).'
+  return:
+    SUCCESS: The robot is aligned with the target within the specified angular threshold.
+    FAILURE: The robot is not aligned with the target, or the frame is unknown or not seen in the last 0.5 s, or
+      'target_frame' is missing.
+- name: IsFartherThan
+  type: Condition
+  description: 'Checks whether the robot is farther than distance_threshold metres from a TF frame: SUCCESS if farther;
+    FAILURE if within that distance, or if the frame is unknown or was not seen in the last 0.5 s. Kind: condition.
+    Duration: decides at once (one tick). Acts on: frame. Requires: perception_target_set (set by SetPerceptionTarget).
+    Because FAILURE also means ''not seen'', do not use its negation for ''close'': use IsCloserThan, which succeeds
+    only when the target is seen and close.'
+  ports:
+  - name: target_frame
+    direction: Input
+    type: string
+    description: 'TF frame to measure the distance to (required): ''target'' for the object tracked after SetPerceptionTarget,
+      or a map location name.'
+  - name: base_frame
+    direction: Input
+    type: string
+    description: 'Base TF frame for reference (optional, default: base_link).'
+  - name: distance_threshold
+    direction: Input
+    type: double
+    description: 'Distance threshold in metres (optional, default: 1.0). SUCCESS if robot-target distance is > this
+      threshold.'
+  return:
+    SUCCESS: The robot is farther than the specified distance from the target.
+    FAILURE: The robot is within the specified distance to the target, or the target transform is unknown or stale,
+      or 'target_frame' is missing.
+- name: IsCloserThan
+  type: Condition
+  description: 'Checks whether the target is seen AND within distance_threshold metres of the robot: SUCCESS only
+    when the target frame was seen in the last 0.5 s and is that close; FAILURE when it is farther, or not seen
+    at all. Kind: condition. Duration: decides at once (one tick). Acts on: frame. Requires: perception_target_set
+    (set by SetPerceptionTarget). Use it whenever ''near'', ''close'' or ''within d metres'' must mean a target
+    that is really there: to approach until close, ReactiveFallback(IsCloserThan, MoveTowards); to wait until something
+    comes close, poll it. Unlike the negation of IsFartherThan, it never succeeds when nothing is seen.'
+  ports:
+  - name: target_frame
+    direction: Input
+    type: string
+    description: 'TF frame to measure the distance to (required): ''target'' for the object tracked after SetPerceptionTarget,
+      or a map location name.'
+  - name: base_frame
+    direction: Input
+    type: string
+    description: 'Base TF frame for reference (optional, default: base_link).'
+  - name: distance_threshold
+    direction: Input
+    type: double
+    description: 'Distance in metres (optional, default: 1.0): SUCCESS if the target is seen and at most this far.'
+  - name: timeout
+    direction: Input
+    type: double
+    description: 'Maximum wait/staleness threshold in seconds for the target transform (optional, default: 0.5).'
+  return:
+    SUCCESS: The target is seen and within distance_threshold metres.
+    FAILURE: The target is farther than distance_threshold, or not seen in the last 0.5 s, or unknown, or 'target_frame'
+      is missing.
+- name: IsTargetStatic
+  type: Condition
+  description: 'Checks whether a TF frame (by default the tracked ''target'') has stayed in place: SUCCESS if its
+    position now is less than position_epsilon metres from its position min_static_time_sec seconds ago, both measured
+    in a fixed world frame (the robot''s own motion does not count). Kind: condition. Duration: decides at once
+    (one tick). Acts on: frame. Requires: perception_target_set (set by SetPerceptionTarget). It is not a presence
+    check (use IsDetected) and its time is not a time limit (use Timeout). It fails until it has observed the frame
+    for min_static_time_sec, so use it under a reactive parent that keeps ticking it.'
+  ports:
+  - name: target_frame
+    direction: Input
+    type: string
+    description: 'TF frame to evaluate (optional, default: target).'
+  - name: min_static_time_sec
+    direction: Input
+    type: double
+    description: 'Stillness duration in seconds before returning SUCCESS (optional, default: 5.0; must be below
+      30).'
+  - name: position_epsilon
+    direction: Input
+    type: double
+    description: 'Maximum displacement in metres still counted as static (optional, default: 0.25).'
+  - name: timeout
+    direction: Input
+    type: double
+    description: 'Maximum TF wait/staleness threshold in seconds (optional, default: 0.5).'
+  return:
+    SUCCESS: The frame has stayed in place during the last min_static_time_sec seconds.
+    FAILURE: The frame moved, it has not been observed for min_static_time_sec yet, it is not seen now (last seen
+      more than 0.5 s ago), or a parameter is invalid (negative, or min_static_time_sec of 30 or more).
+- name: MoveTowards
+  type: Action
+  description: 'Drives the robot towards a TF frame (by default the tracked ''target''), turning to face it, and
+    holds position once within goal_distance metres. Kind: action. Duration: never ends by itself: it keeps running
+    until something stops it (write it with `run` and an ending: until / while / for_seconds / max_seconds). Acts
+    on: frame. Requires: perception_target_set (set by SetPerceptionTarget). It stops only when the tree halts it:
+    put the condition that should interrupt it before it in a ReactiveSequence (it runs while the condition succeeds)
+    or a ReactiveFallback (it stops when the condition succeeds), or use a Timeout. Never put nodes after it in
+    a plain Sequence.'
+  ports:
+  - name: target_frame
+    direction: Input
+    type: string
+    description: 'TF frame to move towards (optional, default: target).'
+  - name: goal_distance
+    direction: Input
+    type: double
+    description: 'Distance in metres at which the robot should stop from the target (optional, default: 1.0).'
+  - name: max_linear_speed
+    direction: Input
+    type: double
+    description: 'Maximum linear speed in metres per second (optional, default: 0.5).'
+  return:
+    RUNNING: 'Always: approaching, holding position within goal_distance, or standing still while the target is
+      out of sight. It never returns SUCCESS or FAILURE by itself.'
