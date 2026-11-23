@@ -36,7 +36,9 @@ namespace social_bt_nodes
  *       (0 = the server default, 10 s)
  *     - timeout (int, default: 10000): Time to wait for each action server or service (ms)
  *   Output:
- *     - confirmed (bool): true if the answer is YES, false if the answer is NO
+ *     - confirmed (bool): true if the answer is YES; false on every other run-time FAILURE
+ *       (NO, unclear, nobody spoke, an action or service failed); not written on a configuration
+ *       error (missing 'question')
  * 
  * Returns:
  *   - SUCCESS: User confirmed (result is "YES")
@@ -65,7 +67,9 @@ public:
   {
     return {
       BT::InputPort<std::string>("question", "Confirmation prompt to ask the user"),
-      BT::OutputPort<bool>("confirmed", "Confirmation result (true or false)"),
+      BT::OutputPort<bool>(
+        "confirmed",
+        "Confirmation result: true for yes; false for no, an unclear reply, no reply or any other run-time failure; not written when an input is missing"),
       BT::InputPort<std::string>("tts_action_name", "/tts_action", "TTS action name"),
       BT::InputPort<std::string>("stt_action_name", "/stt_action", "STT action name"),
       BT::InputPort<std::string>("service_name", "/yesno_service", "YesNo service name"),
@@ -76,6 +80,10 @@ public:
   }
 
 private:
+  // A run-time FAILURE: writes confirmed=false (no confirmation was obtained), then fails
+  BT::NodeStatus fail_unconfirmed(
+    const std::string & reason, const std::string & failure_code = "execution_error");
+
   enum class Phase
   {
     IDLE,

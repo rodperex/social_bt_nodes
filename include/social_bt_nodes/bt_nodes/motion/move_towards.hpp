@@ -29,14 +29,18 @@ public:
 
   static constexpr const char * node_description =
     "Moves the robot towards a target frame by computing linear and angular velocities using PID control. "
-    "Publishes velocity commands on cmd_vel topic, keeps the action active, and only returns RUNNING.";
+    "Publishes velocity commands on cmd_vel topic, holds position once the horizontal (x, y) distance "
+    "to the target is <= goal_distance, keeps the action active, and only returns RUNNING.";
 
   static BT::PortsList providedPorts()
   {
     return {
       BT::InputPort<std::string>("target_frame", "target", "Target TF frame to move towards"),
       BT::InputPort<std::string>("base_frame", "base_link", "Base TF frame of the robot"),
-      BT::InputPort<double>("goal_distance", 1.0, "Desired distance from target (m)"),
+      BT::InputPort<double>(
+        "goal_distance", 1.0,
+        "Desired distance from target (m): horizontal (x, y) distance in base_frame, the "
+        "distance IsCloserThan and IsFartherThan measure with planar=true (their default)"),
       BT::InputPort<double>("max_linear_speed", 0.5, "Maximum linear speed (m/s)"),
       BT::InputPort<double>("max_angular_speed", 1.0, "Maximum angular speed (rad/s)"),
       BT::InputPort<std::string>("cmd_vel_topic", "/cmd_vel", "Command velocity topic"),

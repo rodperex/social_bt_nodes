@@ -20,7 +20,7 @@ public:
   BT::NodeStatus tick() override;
 
   static constexpr const char * node_description =
-    "Checks whether the target is seen AND within distance_threshold metres of the robot: SUCCESS only when the target frame is fresh (seen in the last timeout seconds) and its distance is <= distance_threshold; FAILURE when it is farther, or not seen, or unknown.";
+    "Checks whether the target is seen AND within distance_threshold metres of the robot: SUCCESS only when the target frame is fresh (seen in the last timeout seconds) and its distance (horizontal unless planar=false) is <= distance_threshold; FAILURE when it is farther, or not seen, or unknown.";
 
   static BT::PortsList providedPorts()
   {
@@ -28,6 +28,10 @@ public:
       BT::InputPort<std::string>("target_frame", "Target TF frame to check"),
       BT::InputPort<std::string>("base_frame", "base_link", "Base TF frame for reference"),
       BT::InputPort<double>("distance_threshold", 1.0, "Distance threshold in metres (SUCCESS if seen and the distance is <= this)"),
+      BT::InputPort<bool>(
+        "planar", true,
+        "true: horizontal (x, y) distance in base_frame, as MoveTowards' goal_distance; "
+        "false: 3-D distance (height included)"),
       BT::InputPort<double>("timeout", 0.5, "Maximum TF wait/staleness threshold in seconds")
     };
   }

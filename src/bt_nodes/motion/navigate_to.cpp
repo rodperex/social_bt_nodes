@@ -1,5 +1,12 @@
 #include "social_bt_nodes/bt_nodes/motion/navigate_to.hpp"
 #include "social_bt_nodes/bt_failure.hpp"
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <regex>
+#include <sstream>
+#include <unistd.h>
 #include <ament_index_cpp/get_package_share_directory.hpp>
 #include <tf2/LinearMath/Quaternion.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
@@ -61,6 +68,16 @@ BT::NodeStatus NavigateTo::onStart()
   }
 
   start_steady_time_ = std::chrono::steady_clock::now();
+
+  // How far short of the goal the robot stops (package default BT only)
+  double stop_distance = kDefaultStopDistance;
+  getInput("stop_distance", stop_distance);
+  if (!std::isfinite(stop_distance) || stop_distance < 0.0) {
+    error_msg_ = "'stop_distance' must be a non-negative number of metres";
+    RCLCPP_ERROR(node_->get_logger(), "NavigateTo: %s", error_msg_.c_str());
+    setOutput("error_msg", error_msg_);
+    return bt_failure(config(), registrationName(), error_msg_, "bt_config_error");
+  }
 
   // Wait for action server
   if (!action_client_->wait_for_action_server(std::chrono::seconds(5))) {
@@ -139,7 +156,13 @@ BT::NodeStatus NavigateTo::onStart()
   // Prepare and send goal
   auto goal_msg = NavigateToPose::Goal();
   goal_msg.pose = goal_pose;
-  goal_msg.behavior_tree = resolve_behavior_tree();
+  std::string bt_error;
+  if (!resolve_behavior_tree(stop_distance, goal_msg.behavior_tree, bt_error)) {
+    error_msg_ = bt_error;
+    RCLCPP_ERROR(node_->get_logger(), "NavigateTo: %s", error_msg_.c_str());
+    setOutput("error_msg", error_msg_);
+    return bt_failure(config(), registrationName(), error_msg_);
+  }
 
   if (!goal_msg.behavior_tree.empty()) {
     RCLCPP_INFO(
@@ -339,30 +362,94 @@ geometry_msgs::msg::PoseStamped NavigateTo::create_goal_pose_from_tf(
   return goal_pose;
 }
 
-std::string NavigateTo::resolve_behavior_tree()
+bool NavigateTo::resolve_behavior_tree(
+  double stop_distance, std::string & behavior_tree, std::string & error)
 {
-  std::string behavior_tree;
+  behavior_tree.clear();
   if (getInput("behavior_tree", behavior_tree) && !behavior_tree.empty()) {
-    return behavior_tree;
+    return true;
   }
+  behavior_tree.clear();
 
   bool use_truncated_path = true;
   getInput("use_truncated_path", use_truncated_path);
   if (!use_truncated_path) {
-    return "";
+    return true;
   }
 
+  std::string source;
   try {
-    return ament_index_cpp::get_package_share_directory("social_bt_nodes") +
-           "/config/navigate_to_pose_truncated.xml";
+    source = ament_index_cpp::get_package_share_directory("social_bt_nodes") +
+      "/config/navigate_to_pose_truncated.xml";
   } catch (const std::exception & e) {
     RCLCPP_WARN(
       node_->get_logger(),
       "NavigateTo: Could not resolve default truncated Nav2 BT: %s. "
       "Falling back to Nav2 default BT.",
       e.what());
-    return "";
+    return true;
   }
+
+  // The package BT already truncates by kDefaultStopDistance: send it as it is
+  if (std::abs(stop_distance - kDefaultStopDistance) < 1e-6) {
+    behavior_tree = source;
+    return true;
+  }
+  return write_truncated_behavior_tree(source, stop_distance, behavior_tree, error);
+}
+
+bool NavigateTo::write_truncated_behavior_tree(
+  const std::string & source, double stop_distance, std::string & path, std::string & error)
+{
+  // A copy of the package BT whose TruncatePath distance is stop_distance (TruncatePath drops the
+  // path poses closer than this straight-line distance to the goal; 0 keeps the whole path). Nav2
+  // loads the BT from a file, so the copy is written next to the other temporary files, one per
+  // distance, and must be readable by the Nav2 BT navigator (same host, as the package path)
+  std::ifstream in(source);
+  if (!in) {
+    error = "cannot read Nav2 BT '" + source + "'";
+    return false;
+  }
+  std::stringstream buffer;
+  buffer << in.rdbuf();
+  const std::string xml = buffer.str();
+
+  char value[32];
+  std::snprintf(value, sizeof(value), "%.3f", stop_distance);
+  const std::regex distance_attr(R"re((<TruncatePath\b[^>]*\bdistance=")[^"]*("))re");
+  std::smatch match;
+  if (!std::regex_search(xml, match, distance_attr)) {
+    error = "Nav2 BT '" + source + "' has no TruncatePath distance to set stop_distance";
+    return false;
+  }
+  // Spliced by hand: a "$1" format followed by the digits of the value would read as "$10"...
+  const std::string truncated =
+    match.prefix().str() + match[1].str() + value + match[2].str() + match.suffix().str();
+
+  try {
+    const auto dir = std::filesystem::temp_directory_path();
+    const auto target = dir / ("social_bt_nodes_navigate_to_pose_stop_" + std::string(value) + ".xml");
+    // Written under a private name and renamed, so a reader never sees a partial file
+    const auto partial = dir / (target.filename().string() + "." + std::to_string(::getpid()) + ".tmp");
+    {
+      std::ofstream out(partial);
+      if (!out) {
+        error = "cannot write Nav2 BT '" + partial.string() + "'";
+        return false;
+      }
+      out << truncated;
+      if (!out) {
+        error = "cannot write Nav2 BT '" + partial.string() + "'";
+        return false;
+      }
+    }
+    std::filesystem::rename(partial, target);
+    path = target.string();
+  } catch (const std::exception & e) {
+    error = std::string("cannot write Nav2 BT for stop_distance: ") + e.what();
+    return false;
+  }
+  return true;
 }
 
 }  // namespace social_bt_nodes

@@ -20,7 +20,7 @@ public:
   BT::NodeStatus tick() override;
 
   static constexpr const char * node_description =
-    "Checks if robot-target distance is > distance_threshold. Returns SUCCESS while the robot is farther than the threshold and FAILURE once it is within range.";
+    "Checks if robot-target distance (horizontal unless planar=false) is > distance_threshold. Returns SUCCESS while the robot is farther than the threshold and FAILURE once it is within range.";
 
   static BT::PortsList providedPorts()
   {
@@ -28,6 +28,10 @@ public:
       BT::InputPort<std::string>("target_frame", "Target TF frame to check"),
       BT::InputPort<std::string>("base_frame", "base_link", "Base TF frame for reference"),
       BT::InputPort<double>("distance_threshold", 1.0, "Distance threshold in metres"),
+      BT::InputPort<bool>(
+        "planar", true,
+        "true: horizontal (x, y) distance in base_frame, as MoveTowards' goal_distance; "
+        "false: 3-D distance (height included)"),
       BT::InputPort<double>("timeout", 0.5, "Maximum TF wait/staleness threshold in seconds")
     };
   }

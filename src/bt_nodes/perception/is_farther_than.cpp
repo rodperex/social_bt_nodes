@@ -41,6 +41,10 @@ BT::NodeStatus IsFartherThan::tick()
   double timeout = 0.5;
   getInput("timeout", timeout);
 
+  // Horizontal distance by default (the distance MoveTowards stops at); 3-D on request
+  bool planar = true;
+  getInput("planar", planar);
+
   try {
     const auto transform = tf_buffer_->lookupTransform(
       base_frame,
@@ -60,7 +64,7 @@ BT::NodeStatus IsFartherThan::tick()
 
     const double dx = transform.transform.translation.x;
     const double dy = transform.transform.translation.y;
-    const double dz = transform.transform.translation.z;
+    const double dz = planar ? 0.0 : transform.transform.translation.z;
     const double distance = std::sqrt(dx * dx + dy * dy + dz * dz);
 
     if (distance > distance_threshold) {

@@ -66,7 +66,7 @@ BT::NodeStatus AskYesNoQuestion::onStart()
   if (!say_.connect(node_, tts_action_name_, std::chrono::milliseconds(timeout_ms_))) {
     RCLCPP_WARN(node_->get_logger(),
       "AskYesNoQuestion: TTS action server '%s' not available yet", tts_action_name_.c_str());
-    return bt_failure(config(), registrationName(), "action '" + tts_action_name_ + "' not available");
+    return fail_unconfirmed("action '" + tts_action_name_ + "' not available");
   }
   RCLCPP_INFO(node_->get_logger(), "AskYesNoQuestion: Asking question '%s'", question_.c_str());
   simple_hri_interfaces::action::Say::Goal goal;
@@ -91,13 +91,13 @@ BT::NodeStatus AskYesNoQuestion::onRunning()
     {
       const std::string message = said->result ? said->result->message : "goal rejected";
       RCLCPP_ERROR(node_->get_logger(), "AskYesNoQuestion: TTS failed: %s", message.c_str());
-      return bt_failure(config(), registrationName(), "TTS action failed: " + message);
+      return fail_unconfirmed("TTS action failed: " + message);
     }
 
     if (!listen_.connect(node_, stt_action_name_, std::chrono::milliseconds(timeout_ms_))) {
       RCLCPP_WARN(node_->get_logger(),
         "AskYesNoQuestion: STT action server '%s' not available yet", stt_action_name_.c_str());
-      return bt_failure(config(), registrationName(), "action '" + stt_action_name_ + "' not available");
+      return fail_unconfirmed("action '" + stt_action_name_ + "' not available");
     }
     simple_hri_interfaces::action::Listen::Goal goal;
     goal.max_wait = static_cast<float>(max_wait_);
@@ -118,7 +118,7 @@ BT::NodeStatus AskYesNoQuestion::onRunning()
         (heard->result->timed_out ? "nobody spoke (timeout)" : heard->result->message);
       RCLCPP_ERROR(node_->get_logger(), "AskYesNoQuestion: STT failed: %s", message.c_str());
       phase_ = Phase::IDLE;
-      return bt_failure(config(), registrationName(), "failed to transcribe: " + message);
+      return fail_unconfirmed("failed to transcribe: " + message);
     }
     user_answer_ = heard->result->text;
     RCLCPP_INFO(node_->get_logger(), "AskYesNoQuestion: Captured answer '%s'", user_answer_.c_str());
@@ -131,7 +131,7 @@ BT::NodeStatus AskYesNoQuestion::onRunning()
       RCLCPP_WARN(node_->get_logger(),
         "AskYesNoQuestion: Service '%s' not available yet", service_name_.c_str());
       phase_ = Phase::IDLE;
-      return bt_failure(config(), registrationName(), "service '" + service_name_ + "' not available");
+      return fail_unconfirmed("service '" + service_name_ + "' not available");
     }
     auto request = std::make_shared<simple_hri_interfaces::srv::YesNo::Request>();
     request->text = user_answer_;
@@ -144,7 +144,7 @@ BT::NodeStatus AskYesNoQuestion::onRunning()
 
   if (phase_ == Phase::WAITING_YESNO) {
     if (!future_result_) {
-      return bt_failure(config(), registrationName(), "no pending yes/no service future");
+      return fail_unconfirmed("no pending yes/no service future");
     }
     auto status = future_result_->wait_for(std::chrono::milliseconds(0));
     if (status != std::future_status::ready) {
@@ -154,18 +154,29 @@ BT::NodeStatus AskYesNoQuestion::onRunning()
     std::string confirmation_result = result->result;
     RCLCPP_INFO(node_->get_logger(),
       "AskYesNoQuestion: Result: '%s'", confirmation_result.c_str());
-    setOutput("confirmed", confirmation_result == "YES");
     phase_ = Phase::IDLE;
 
     if (confirmation_result == "YES") {
+      setOutput("confirmed", true);
       return BT::NodeStatus::SUCCESS;
     }
     RCLCPP_INFO(node_->get_logger(),
       "AskYesNoQuestion: User did not confirm (result: '%s')", confirmation_result.c_str());
-    return bt_failure(config(), registrationName(), "NO_REAL_FAILURE");
+    return fail_unconfirmed("NO_REAL_FAILURE");
   }
 
-  return bt_failure(config(), registrationName(), "invalid internal state in AskYesNoQuestion");
+  return fail_unconfirmed("invalid internal state in AskYesNoQuestion");
+}
+
+BT::NodeStatus AskYesNoQuestion::fail_unconfirmed(
+  const std::string & reason, const std::string & failure_code)
+{
+  // Every run-time FAILURE (no, unclear, nobody spoke, a service failed) means "not confirmed":
+  // 'confirmed' is written false, so a later read never sees a stale or missing answer. Only a
+  // configuration error (missing 'question') leaves it unwritten
+  setOutput("confirmed", false);
+  phase_ = Phase::IDLE;
+  return bt_failure(config(), registrationName(), reason, failure_code);
 }
 
 void AskYesNoQuestion::onHalted()
