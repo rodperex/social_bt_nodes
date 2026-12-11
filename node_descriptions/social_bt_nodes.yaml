@@ -26,7 +26,7 @@ bt_nodes:
       - name: "service_name"
         direction: "Input"
         type: "string"
-        description: "YesNo service endpoint (optional, default: '/yesno_service')."
+        description: "YesNo service endpoint (optional, default: '/interaction/yesno')."
       - name: "timeout"
         direction: "Input"
         type: "int"

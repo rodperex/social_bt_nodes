@@ -13,18 +13,19 @@ namespace social_bt_nodes
 {
 
 /**
- * @brief BehaviorTree node that listens and transcribes with the simple_hri STT action
+ * @brief BehaviorTree node that listens and transcribes with the listen action of the
+ * interaction system
  *
- * It sends a goal to /stt_action (simple_hri_interfaces/action/Listen): the server waits
+ * It sends a goal to /interaction/listen (simple_hri_interfaces/action/Listen): the server waits
  * up to max_wait seconds for the person to start speaking, records until they finish and
  * returns the transcription. Halting the node cancels the goal, which stops the recording.
  *
  * XML Usage:
- *   <Listen transcribed_text="{text_output}" action_name="/stt_action" max_wait="10.0"/>
+ *   <Listen transcribed_text="{text_output}" action_name="/interaction/listen" max_wait="10.0"/>
  *
  * Ports:
  *   Input:
- *     - action_name (string, default: "/stt_action"): STT action name
+ *     - action_name (string, default: "/interaction/listen"): STT action name
  *     - max_wait (double, default: 0.0): Seconds to wait for the person to start speaking
  *       (0 = the server default, 10 s)
  *     - timeout (int, default: 10000): Time to wait for the action server (ms)
@@ -51,7 +52,7 @@ public:
   static BT::PortsList providedPorts()
   {
     return {
-      BT::InputPort<std::string>("action_name", "/stt_action", "STT action name"),
+      BT::InputPort<std::string>("action_name", "/interaction/listen", "STT action name"),
       BT::InputPort<double>("max_wait", 0.0,
         "Seconds to wait for the person to start speaking (0 = server default)"),
       BT::InputPort<int>("timeout", 10000, "Time to wait for the STT action server (ms)"),

@@ -3,6 +3,7 @@
 #include <chrono>
 
 #include "social_bt_nodes/bt_failure.hpp"
+#include "social_bt_nodes/bt_nodes/interaction/basic_skill_names.hpp"
 
 namespace social_bt_nodes
 {
@@ -29,10 +30,10 @@ BT::NodeStatus AskOpenQuestion::onStart()
     return bt_failure(config(), registrationName(), "missing required input 'question'", "bt_config_error");
   }
   if (!getInput("tts_action_name", tts_action_name_)) {
-    tts_action_name_ = "/tts_action";
+    tts_action_name_ = "/interaction/say";
   }
   if (!getInput("stt_action_name", stt_action_name_)) {
-    stt_action_name_ = "/stt_action";
+    stt_action_name_ = "/interaction/listen";
   }
   if (!getInput("max_wait", max_wait_)) {
     max_wait_ = 0.0;
@@ -40,6 +41,8 @@ BT::NodeStatus AskOpenQuestion::onStart()
   if (!getInput("timeout", timeout_ms_)) {
     timeout_ms_ = 10000;
   }
+
+  tts_action_name_ = resolve_basic_skill(node_, tts_action_name_);
 
   if (!say_.connect(node_, tts_action_name_, std::chrono::milliseconds(timeout_ms_))) {
     RCLCPP_WARN(
@@ -72,6 +75,8 @@ BT::NodeStatus AskOpenQuestion::onRunning()
       RCLCPP_ERROR(node_->get_logger(), "AskOpenQuestion: TTS failed: %s", message.c_str());
       return bt_failure(config(), registrationName(), "TTS action failed: " + message);
     }
+
+    stt_action_name_ = resolve_basic_skill(node_, stt_action_name_);
 
     if (!listen_.connect(node_, stt_action_name_, std::chrono::milliseconds(timeout_ms_))) {
       RCLCPP_WARN(

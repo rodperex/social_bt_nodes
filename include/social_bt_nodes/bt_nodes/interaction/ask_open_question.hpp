@@ -16,9 +16,9 @@ namespace social_bt_nodes
 /**
  * @brief Asks an open-ended question and captures the answer in one node.
  *
- * This node chains two simple_hri actions:
- *  1) /tts_action (Say) asks the question; it finishes when the audio ends.
- *  2) /stt_action (Listen) captures the user answer.
+ * This node chains two actions of the interaction system:
+ *  1) /interaction/say (Say) asks the question; it finishes when the audio ends.
+ *  2) /interaction/listen (Listen) captures the user answer.
  * Halting the node cancels the running goal (stops the audio or the recording).
  *
  * XML Usage:
@@ -46,8 +46,8 @@ public:
     return {
       BT::InputPort<std::string>("question", "Question to ask the user"),
       BT::OutputPort<std::string>("answer", "User answer captured by the node"),
-      BT::InputPort<std::string>("tts_action_name", "/tts_action", "TTS action name"),
-      BT::InputPort<std::string>("stt_action_name", "/stt_action", "STT action name"),
+      BT::InputPort<std::string>("tts_action_name", "/interaction/say", "TTS action name"),
+      BT::InputPort<std::string>("stt_action_name", "/interaction/listen", "STT action name"),
       BT::InputPort<double>("max_wait", 0.0,
         "Seconds to wait for the user to start answering (0 = server default)"),
       BT::InputPort<int>("timeout", 10000, "Time to wait for each action server (ms)")

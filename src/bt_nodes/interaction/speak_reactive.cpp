@@ -1,5 +1,6 @@
 #include "social_bt_nodes/bt_nodes/interaction/speak_reactive.hpp"
 #include "social_bt_nodes/bt_failure.hpp"
+#include "social_bt_nodes/bt_nodes/interaction/basic_skill_names.hpp"
 
 #include <cctype>
 
@@ -100,7 +101,7 @@ BT::NodeStatus SpeakReactive::onStart()
   }
 
   if (!getInput("action_name", action_name_)) {
-    action_name_ = "/tts_action";
+    action_name_ = "/interaction/say";
   }
 
   if (!getInput("timeout", timeout_ms_)) {
@@ -117,6 +118,8 @@ BT::NodeStatus SpeakReactive::onStart()
       RCLCPP_WARN(node_->get_logger(), "SpeakReactive: template resolution warning: %s", resolve_error.c_str());
     }
   }
+
+  action_name_ = resolve_basic_skill(node_, action_name_);
 
   if (!say_.connect(node_, action_name_, std::chrono::milliseconds(timeout_ms_))) {
     RCLCPP_WARN(node_->get_logger(),

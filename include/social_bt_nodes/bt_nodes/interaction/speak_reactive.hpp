@@ -13,19 +13,19 @@ namespace social_bt_nodes
 {
 
 /**
- * @brief BehaviorTree node that speaks a text with the simple_hri TTS action
+ * @brief BehaviorTree node that speaks a text with the say action of the interaction system
  *
- * It sends a goal to /tts_action (simple_hri_interfaces/action/Say) and returns
+ * It sends a goal to /interaction/say (simple_hri_interfaces/action/Say) and returns
  * SUCCESS when the audio has really finished. Halting the node cancels the goal,
  * which stops the audio. {key} placeholders in the text are read from the blackboard.
  *
  * XML Usage:
- *   <SpeakReactive text="Hello world" action_name="/tts_action" timeout="5000"/>
+ *   <SpeakReactive text="Hello world" action_name="/interaction/say" timeout="5000"/>
  *
  * Ports:
  *   Input:
  *     - text (string): Text to speak
- *     - action_name (string, default: "/tts_action"): TTS action name
+ *     - action_name (string, default: "/interaction/say"): TTS action name
  *     - timeout (int, default: 5000): Time to wait for the action server (ms)
  */
 class SpeakReactive : public BT::StatefulActionNode
@@ -49,7 +49,7 @@ public:
   {
     return {
       BT::InputPort<std::string>("text", "Text to speak"),
-      BT::InputPort<std::string>("action_name", "/tts_action", "TTS action name"),
+      BT::InputPort<std::string>("action_name", "/interaction/say", "TTS action name"),
       BT::InputPort<int>("timeout", 5000, "Time to wait for the TTS action server (ms)")
     };
   }

@@ -1,6 +1,7 @@
 #include "social_bt_nodes/bt_nodes/interaction/ask_yes_no_question.hpp"
 #include <chrono>
 #include "social_bt_nodes/bt_failure.hpp"
+#include "social_bt_nodes/bt_nodes/interaction/basic_skill_names.hpp"
 
 namespace social_bt_nodes
 {
@@ -33,13 +34,13 @@ BT::NodeStatus AskYesNoQuestion::onStart()
   }
 
   if (!getInput("tts_action_name", tts_action_name_)) {
-    tts_action_name_ = "/tts_action";
+    tts_action_name_ = "/interaction/say";
   }
   if (!getInput("stt_action_name", stt_action_name_)) {
-    stt_action_name_ = "/stt_action";
+    stt_action_name_ = "/interaction/listen";
   }
   if (!getInput("service_name", service_name_)) {
-    service_name_ = "/yesno_service";
+    service_name_ = "/interaction/yesno";
   }
   if (!getInput("max_wait", max_wait_)) {
     max_wait_ = 0.0;
@@ -49,6 +50,7 @@ BT::NodeStatus AskYesNoQuestion::onStart()
   }
 
   // Speak the question first, Ask-style.
+  tts_action_name_ = resolve_basic_skill(node_, tts_action_name_);
   if (!say_.connect(node_, tts_action_name_, std::chrono::milliseconds(timeout_ms_))) {
     RCLCPP_WARN(node_->get_logger(),
       "AskYesNoQuestion: TTS action server '%s' not available yet", tts_action_name_.c_str());
@@ -80,6 +82,8 @@ BT::NodeStatus AskYesNoQuestion::onRunning()
       return bt_failure(config(), registrationName(), "TTS action failed: " + message);
     }
 
+    stt_action_name_ = resolve_basic_skill(node_, stt_action_name_);
+
     if (!listen_.connect(node_, stt_action_name_, std::chrono::milliseconds(timeout_ms_))) {
       RCLCPP_WARN(node_->get_logger(),
         "AskYesNoQuestion: STT action server '%s' not available yet", stt_action_name_.c_str());
@@ -110,6 +114,7 @@ BT::NodeStatus AskYesNoQuestion::onRunning()
     RCLCPP_INFO(node_->get_logger(), "AskYesNoQuestion: Captured answer '%s'", user_answer_.c_str());
 
     // Interpreting the answer is a query on the text: the YesNo service
+    service_name_ = resolve_basic_skill(node_, service_name_);
     if (!client_ || client_->get_service_name() != service_name_) {
       client_ = node_->create_client<simple_hri_interfaces::srv::YesNo>(service_name_);
     }

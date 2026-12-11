@@ -15,10 +15,10 @@ namespace social_bt_nodes
 {
 
 /**
- * @brief Non-blocking tracking of one goal of a simple_hri action (Listen or Say).
+ * @brief Non-blocking tracking of one goal of a Listen or Say action (simple_hri_interfaces).
  *
- * Listening and speaking last seconds, so simple_hri offers them as actions
- * (/stt_action, /tts_action): the result arrives when the person has finished
+ * Listening and speaking last seconds, so they are actions
+ * (/interaction/listen, /interaction/say): the result arrives when the person has finished
  * speaking or when the audio has really finished, and the goal can be canceled.
  *
  * Usage from a BT::StatefulActionNode:

@@ -57,11 +57,11 @@ social_bt_nodes/
 │       ├── perception/
 │       │   └── is_target_detected.cpp                  # Target detection check
 │       └── interaction/
-│           ├── speak.cpp                               # Text-to-speech (/tts_action)
-│           ├── speak_enum.cpp                          # Enumerated speech (/tts_action)
-│           ├── listen.cpp                              # Speech recognition (/stt_action)
-│           ├── extract.cpp                             # Information extraction (/extract_service)
-│           └── ask_yes_no_question.cpp                 # Yes/No question (actions + /yesno_service)
+│           ├── speak.cpp                               # Text-to-speech (/interaction/say)
+│           ├── speak_enum.cpp                          # Enumerated speech (/interaction/say)
+│           ├── listen.cpp                              # Speech recognition (/interaction/listen)
+│           ├── extract.cpp                             # Information extraction (/interaction/extract)
+│           └── ask_yes_no_question.cpp                 # Yes/No question (actions + /interaction/yesno)
 ├── include/social_bt_nodes/bt_nodes/
 │   ├── motion/
 │   │   ├── nao_follow.hpp

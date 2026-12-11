@@ -7,22 +7,22 @@
           <Sequence>
             <Speak name="AskIfReady"
                    text="¿Estás listo para ordenar?"
-                   action_name="/tts_action"
+                   action_name="/interaction/say"
                    timeout="5000"/>
             <Listen name="ListenReady"
                     transcribed_text="{ready_response}"
-                    action_name="/stt_action"
+                    action_name="/interaction/listen"
                     timeout="10000"/>
             <AskYesNoQuestion name="CheckReady"
                           text="{ready_response}"
 
-                          service_name="/yesno_service"
+                          service_name="/interaction/yesno"
                           timeout="5000"/>
           </Sequence>
           <Sequence>
             <Speak name="SayWait"
                    text="Está bien, esperaré un momento"
-                   action_name="/tts_action"
+                   action_name="/interaction/say"
                    timeout="5000"/>
             <Delay delay_msec="3000">
               <AlwaysFailure/>
@@ -32,49 +32,49 @@
       </RetryUntilSuccessful>
       <Speak name="AskOrder"
              text="Perfecto. ¿Qué deseas beber y comer?"
-             action_name="/tts_action"
+             action_name="/interaction/say"
              timeout="5000"/>
       <Listen name="ListenOrder"
               transcribed_text="{order_text}"
-              action_name="/stt_action"
+              action_name="/interaction/listen"
               timeout="15000"/>
       <Sequence>
         <Extract name="ExtractDrink"
                  interest="bebida"
                  text="{order_text}"
                  extracted_info="{drink}"
-                 service_name="/extract_service"
+                 service_name="/interaction/extract"
                  timeout="10000"/>
         <Extract name="ExtractMeal"
                  interest="plato principal"
                  text="{order_text}"
                  extracted_info="{meal}"
-                 service_name="/extract_service"
+                 service_name="/interaction/extract"
                  timeout="10000"/>
       </Sequence>
       <Speak name="ConfirmOrder"
              text="Fantástico. Déjame confirmar tu orden"
-             action_name="/tts_action"
+             action_name="/interaction/say"
              timeout="5000"/>
       <Speak name="ConfirmOrder"
              text="De comer quieres"
-             action_name="/tts_action"
+             action_name="/interaction/say"
              timeout="5000"/>
       <SpeakEnum name="SayOrder"
                  list="{meal}"
                  separator=";"
                  language="es"
-                 action_name="/tts_action"
+                 action_name="/interaction/say"
                  timeout="5000"/>
       <Speak name="ConfirmOrder"
              text="Y de beber quieres"
-             action_name="/tts_action"
+             action_name="/interaction/say"
              timeout="5000"/>
       <SpeakEnum name="SayOrder"
                  list="{drink}"
                  separator=";"
                  language="es"
-                 action_name="/tts_action"
+                 action_name="/interaction/say"
                  timeout="5000"/>
     </Sequence>
   </BehaviorTree>

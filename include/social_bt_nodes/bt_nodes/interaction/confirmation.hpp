@@ -14,17 +14,17 @@ namespace social_bt_nodes
 /**
  * @brief BehaviorTree node that calls the YesNo service for confirmation
  * 
- * This node calls the /yesno_service to detect yes/no responses.
+ * This node calls the /interaction/yesno to detect yes/no responses.
  * Returns SUCCESS if the user confirms (YES), FAILURE otherwise.
  * 
  * XML Usage:
  *   <YesNo text="{input_text}" 
- *                 service_name="/yesno_service" timeout="10000"/>
+ *                 service_name="/interaction/yesno" timeout="10000"/>
  * 
  * Ports:
  *   Input:
  *     - text (string): The text to analyze for yes/no
- *     - service_name (string, default: "/yesno_service"): YesNo service name
+ *     - service_name (string, default: "/interaction/yesno"): YesNo service name
  *     - timeout (int, default: 10000): Service call timeout in ms
  * 
  * Returns:
@@ -54,7 +54,7 @@ public:
   {
     return {
       BT::InputPort<std::string>("text", "The text to analyze for yes/no"),
-      BT::InputPort<std::string>("service_name", "/yesno_service", "YesNo service name"),
+      BT::InputPort<std::string>("service_name", "/interaction/yesno", "YesNo service name"),
       BT::InputPort<int>("timeout", 10000, "Service call timeout (ms)")
     };
   }

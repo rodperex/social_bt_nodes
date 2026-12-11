@@ -25,14 +25,14 @@ namespace social_bt_nodes
  * 
  * XML Usage:
  *   <SpeakEnum list="apple,orange,banana" separator="," language="en"
- *              action_name="/tts_action" timeout="5000"/>
+ *              action_name="/interaction/say" timeout="5000"/>
  * 
  * Ports:
  *   Input:
  *     - list (string): Delimited list of words
  *     - separator (string, default: ","): Token that separates words
  *     - language (string, default: "es"): Language code ("es" or "en")
- *     - action_name (string, default: "/tts_action"): TTS action name
+ *     - action_name (string, default: "/interaction/say"): TTS action name
  *     - timeout (int, default: 5000): Time to wait for the action server (ms)
  *
  * It finishes when the audio has really finished; halting it stops the audio.
@@ -61,7 +61,7 @@ public:
       BT::InputPort<std::string>("list", "Delimited list of words to enumerate"),
       BT::InputPort<std::string>("separator", ",", "Separator token (default: comma)"),
       BT::InputPort<std::string>("language", "es", "Language code: 'es' or 'en'"),
-      BT::InputPort<std::string>("action_name", "/tts_action", "TTS action name"),
+      BT::InputPort<std::string>("action_name", "/interaction/say", "TTS action name"),
       BT::InputPort<int>("timeout", 5000, "Time to wait for the TTS action server (ms)")
     };
   }

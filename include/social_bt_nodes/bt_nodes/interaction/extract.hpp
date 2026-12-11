@@ -14,11 +14,11 @@ namespace social_bt_nodes
 /**
  * @brief BehaviorTree node that calls the Extract service
  * 
- * This node calls the /extract_service to extract exactly one information field from text.
+ * This node calls the /interaction/extract to extract exactly one information field from text.
  * 
  * XML Usage:
  *   <Extract interest="person_name" text="{input_text}" 
- *            extracted_info="{output}" service_name="/extract_service" timeout="10000"/>
+ *            extracted_info="{output}" service_name="/interaction/extract" timeout="10000"/>
  *
  * For multiple fields (e.g. first_dish, second_dish, drink), chain multiple Extract
  * nodes sequentially, one per field, each with a different 'interest' and output variable.
@@ -27,7 +27,7 @@ namespace social_bt_nodes
  *   Input:
  *     - interest (string): Single information field to extract (e.g., "first_dish" or "drink")
  *     - text (string): The text to analyze
- *     - service_name (string, default: "/extract_service"): Extract service name
+ *     - service_name (string, default: "/interaction/extract"): Extract service name
  *     - timeout (int, default: 10000): Service call timeout in ms
  *   Output:
  *     - extracted_info (string): The extracted information
@@ -55,7 +55,7 @@ public:
     return {
       BT::InputPort<std::string>("interest", "Single information field to extract. Do not pass multiple fields."),
       BT::InputPort<std::string>("text", "The text to analyze"),
-      BT::InputPort<std::string>("service_name", "/extract_service", "Extract service name"),
+      BT::InputPort<std::string>("service_name", "/interaction/extract", "Extract service name"),
       BT::InputPort<int>("timeout", 10000, "Service call timeout (ms)"),
       BT::OutputPort<std::string>("extracted_info", "Extracted value for the single requested field")
     };

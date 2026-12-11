@@ -17,21 +17,21 @@ namespace social_bt_nodes
 /**
  * @brief BehaviorTree node that asks a yes/no question and calls the YesNo service for confirmation
  *
- * It asks the question with the /tts_action action (it finishes when the audio ends),
- * listens to the answer with the /stt_action action and interprets it with the
- * /yesno_service service. Returns SUCCESS if the user confirms (YES), FAILURE otherwise.
+ * It asks the question with the /interaction/say action (it finishes when the audio ends),
+ * listens to the answer with the /interaction/listen action and interprets it with the
+ * /interaction/yesno service. Returns SUCCESS if the user confirms (YES), FAILURE otherwise.
  * Halting the node cancels the running goal (stops the audio or the recording).
  *
  * XML Usage:
  *   <AskYesNoQuestion question="{input_text}"
- *                 service_name="/yesno_service" timeout="10000"/>
+ *                 service_name="/interaction/yesno" timeout="10000"/>
  *
  * Ports:
  *   Input:
  *     - question (string): The prompt to ask and analyze for yes/no
- *     - tts_action_name (string, default: "/tts_action"): TTS action name
- *     - stt_action_name (string, default: "/stt_action"): STT action name
- *     - service_name (string, default: "/yesno_service"): YesNo service name
+ *     - tts_action_name (string, default: "/interaction/say"): TTS action name
+ *     - stt_action_name (string, default: "/interaction/listen"): STT action name
+ *     - service_name (string, default: "/interaction/yesno"): YesNo service name
  *     - max_wait (double, default: 0.0): Seconds to wait for the user to start answering
  *       (0 = the server default, 10 s)
  *     - timeout (int, default: 10000): Time to wait for each action server or service (ms)
@@ -66,9 +66,9 @@ public:
     return {
       BT::InputPort<std::string>("question", "Confirmation prompt to ask the user"),
       BT::OutputPort<bool>("confirmed", "Confirmation result (true or false)"),
-      BT::InputPort<std::string>("tts_action_name", "/tts_action", "TTS action name"),
-      BT::InputPort<std::string>("stt_action_name", "/stt_action", "STT action name"),
-      BT::InputPort<std::string>("service_name", "/yesno_service", "YesNo service name"),
+      BT::InputPort<std::string>("tts_action_name", "/interaction/say", "TTS action name"),
+      BT::InputPort<std::string>("stt_action_name", "/interaction/listen", "STT action name"),
+      BT::InputPort<std::string>("service_name", "/interaction/yesno", "YesNo service name"),
       BT::InputPort<double>("max_wait", 0.0,
         "Seconds to wait for the user to start answering (0 = server default)"),
       BT::InputPort<int>("timeout", 10000, "Time to wait for each action server or service (ms)")

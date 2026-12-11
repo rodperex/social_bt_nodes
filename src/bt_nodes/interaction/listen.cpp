@@ -1,5 +1,6 @@
 #include "social_bt_nodes/bt_nodes/interaction/listen.hpp"
 #include "social_bt_nodes/bt_failure.hpp"
+#include "social_bt_nodes/bt_nodes/interaction/basic_skill_names.hpp"
 
 namespace social_bt_nodes
 {
@@ -23,7 +24,7 @@ BT::NodeStatus Listen::onStart()
 {
   // Get input parameters
   if (!getInput("action_name", action_name_)) {
-    action_name_ = "/stt_action";
+    action_name_ = "/interaction/listen";
   }
 
   if (!getInput("max_wait", max_wait_)) {
@@ -33,6 +34,8 @@ BT::NodeStatus Listen::onStart()
   if (!getInput("timeout", timeout_ms_)) {
     timeout_ms_ = 10000;
   }
+
+  action_name_ = resolve_basic_skill(node_, action_name_);
 
   if (!listen_.connect(node_, action_name_, std::chrono::milliseconds(timeout_ms_))) {
     RCLCPP_WARN(node_->get_logger(),

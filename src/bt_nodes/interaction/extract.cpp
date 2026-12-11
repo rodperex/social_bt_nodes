@@ -1,5 +1,6 @@
 #include "social_bt_nodes/bt_nodes/interaction/extract.hpp"
 #include "social_bt_nodes/bt_failure.hpp"
+#include "social_bt_nodes/bt_nodes/interaction/basic_skill_names.hpp"
 
 namespace social_bt_nodes
 {
@@ -31,7 +32,7 @@ BT::NodeStatus Extract::onStart()
   }
   
   if (!getInput("service_name", service_name_)) {
-    service_name_ = "/extract_service";
+    service_name_ = "/interaction/extract";
   }
   
   if (!getInput("timeout", timeout_ms_)) {
@@ -39,6 +40,7 @@ BT::NodeStatus Extract::onStart()
   }
   
   // Create service client if not already created or if service name changed
+  service_name_ = resolve_basic_skill(node_, service_name_);
   if (!client_ || client_->get_service_name() != service_name_) {
     client_ = node_->create_client<simple_hri_interfaces::srv::Extract>(service_name_);
   }

@@ -42,22 +42,37 @@ Note: the C++ class for IsDetected is IsTargetDetected, but the XML tag to use i
 
 | Node | Required input ports | Optional input ports | Output ports |
 | --- | --- | --- | --- |
-| Speak | text | action_name (/tts_action), timeout (5000 ms) | - |
-| SpeakReactive | text | action_name (/tts_action), timeout (5000 ms) | - |
-| SpeakEnum | list | separator (,), language (es), action_name (/tts_action), timeout (5000 ms) | - |
-| Listen | - | action_name (/stt_action), max_wait (0.0 s = server default), timeout (10000 ms) | transcribed_text |
-| AskYesNoQuestion | question | tts_action_name (/tts_action), stt_action_name (/stt_action), service_name (/yesno_service), max_wait (0.0 s), timeout (10000 ms) | confirmed |
-| AskOpenQuestion | question | tts_action_name (/tts_action), stt_action_name (/stt_action), max_wait (0.0 s), timeout (10000 ms) | answer |
-| Extract | interest, text | service_name (/extract_service), timeout (10000 ms) | extracted_info |
+| Speak | text | action_name (/interaction/say), timeout (5000 ms) | - |
+| SpeakReactive | text | action_name (/interaction/say), timeout (5000 ms) | - |
+| SpeakEnum | list | separator (,), language (es), action_name (/interaction/say), timeout (5000 ms) | - |
+| Listen | - | action_name (/interaction/listen), max_wait (0.0 s = server default), timeout (10000 ms) | transcribed_text |
+| AskYesNoQuestion | question | tts_action_name (/interaction/say), stt_action_name (/interaction/listen), service_name (/interaction/yesno), max_wait (0.0 s), timeout (10000 ms) | confirmed |
+| AskOpenQuestion | question | tts_action_name (/interaction/say), stt_action_name (/interaction/listen), max_wait (0.0 s), timeout (10000 ms) | answer |
+| Extract | interest, text | service_name (/interaction/extract), timeout (10000 ms) | extracted_info |
 | NaoPosition | action_name | action_server (/nao_pos_server), timeout (10.0 s) | success |
 | NaoSetLeds | led_ids | mode (0), color_r (1.0), color_g (1.0), color_b (1.0), intensity (1.0), frequency (2.0), duration (-1.0), action_server (leds_play), timeout (10.0 s) | success |
 
-Speaking and listening use the simple_hri actions (`/tts_action`, `/stt_action`): a speaking
-node finishes when the audio has really finished, a listening node when the person has finished
-speaking, and halting either node cancels the goal (stops the audio or the recording).
-`timeout` is the time to wait for the action server, and `max_wait` the seconds to wait for the
-person to start speaking. Extracting information and yes/no detection are queries on a text,
-so they use the simple_hri services (`/extract_service`, `/yesno_service`).
+The interaction nodes use the basic skills of the
+[interaction system](https://github.com/geriabot/interaction_system): the actions
+`/interaction/say` and `/interaction/listen`, and the services `/interaction/yesno` and
+`/interaction/extract`. Their types are those of simple_hri (`simple_hri_interfaces`), and the
+interaction system maps each one to the speech capability or the model that its launch
+configuration chose, so a behavior never calls simple_hri directly. While the interaction
+system holds a conversation, it refuses a request to speak or listen, and the node fails.
+
+A speaking node finishes when the audio has really finished, a listening node when the person
+has finished speaking, and halting either node cancels the goal (stops the audio or the
+recording). `timeout` is the time to wait for the action server, and `max_wait` the seconds to
+wait for the person to start speaking. Extracting information and yes/no detection are queries
+on a text, so they are services.
+
+Where no interaction system runs, simple_hri serves the same skills under its own names
+(`/tts_action`, `/stt_action`, `/yesno_service`, `/extract_service`). A node whose name port is
+left at its default uses simple_hri's name when the ROS graph does not offer the interaction
+system's and does offer simple_hri's, and logs it once; the graph is checked at every
+activation, so the interaction system is used as soon as it runs, and the first check of the
+process waits up to 2 s for it, as it may start with the tree. A name set in the tree is always
+used as it is.
 
 ### Motion
 
