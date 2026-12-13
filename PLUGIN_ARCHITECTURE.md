@@ -72,6 +72,7 @@ social_bt_nodes/
 │   │   └── is_target_detected.hpp
 │   ├── interaction/
 │   │   ├── hri_action_call.hpp                     # Non-blocking goal of a simple_hri action
+│   │   ├── interaction_system_variant.hpp          # The IS twins: the same nodes, /interaction/... skills
 │   │   ├── speak.hpp
 │   │   ├── speak_enum.hpp
 │   │   ├── listen.hpp

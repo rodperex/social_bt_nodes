@@ -30,7 +30,8 @@ social_bt_nodes/
 
 The factory registers the following XML node names:
 
-- Interaction: Speak, SpeakEnum, Listen, YesNo, Ask, Extract, NaoPosition, NaoSetLeds
+- Interaction: Speak, SpeakReactive, SpeakEnum, Listen, AskYesNoQuestion, AskOpenQuestion, Extract, NaoPosition, NaoSetLeds
+- Interaction through the interaction system: SpeakIS, SpeakReactiveIS, SpeakEnumIS, ListenIS, AskYesNoQuestionIS, AskOpenQuestionIS, ExtractIS (see below)
 - Motion: Follow, FollowDynamic, Spin, GetNavLocation, NavigateTo
 - Perception: IsDetected, SetPerceptionTarget
 - Support: SetRos2Param, StopCurrentTask
@@ -59,6 +60,29 @@ speaking, and halting either node cancels the goal (stops the audio or the recor
 `timeout` is the time to wait for the action server, and `max_wait` the seconds to wait for the
 person to start speaking. Extracting information and yes/no detection are queries on a text,
 so they use the simple_hri services (`/extract_service`, `/yesno_service`).
+
+#### The same nodes through the interaction system (suffix IS)
+
+The nodes above talk to [simple_hri](https://github.com/rodperex/simple_hri) directly. The
+[interaction system](https://github.com/geriabot/interaction_system) serves the same four basic
+skills, with the same types (simple_hri_interfaces), under its own names: `/interaction/say`,
+`/interaction/listen`, `/interaction/yesno` and `/interaction/extract`. Each interaction node has
+a twin with the suffix IS that calls those instead:
+
+| Node | Calls by default |
+| --- | --- |
+| SpeakIS, SpeakReactiveIS, SpeakEnumIS | `/interaction/say` |
+| ListenIS | `/interaction/listen` |
+| AskYesNoQuestionIS | `/interaction/say`, `/interaction/listen`, `/interaction/yesno` |
+| AskOpenQuestionIS | `/interaction/say`, `/interaction/listen` |
+| ExtractIS | `/interaction/extract` |
+
+The twins have the same ports, behaviour and outcomes; only the defaults of the ports that name
+a skill change (`include/social_bt_nodes/bt_nodes/interaction/interaction_system_variant.hpp`).
+There is no fallback from one to the other: a tree says which one it talks to and waits for it.
+Use the plain nodes where simple_hri runs on its own, and the IS nodes in a tree that must go
+through the interaction system on a robot where it runs (it starts simple_hri itself). The node
+catalogs in `node_descriptions/` list only the plain nodes.
 
 ### Motion
 

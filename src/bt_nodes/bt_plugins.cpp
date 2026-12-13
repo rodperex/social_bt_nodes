@@ -35,6 +35,19 @@
 #include "social_bt_nodes/bt_nodes/support/is_true.hpp"
 #include "social_bt_nodes/bt_nodes/support/stop_current_task.hpp"
 #include "social_bt_nodes/bt_nodes/support/force_plan_fail.hpp"
+#include "social_bt_nodes/bt_nodes/interaction/interaction_system_variant.hpp"
+
+namespace
+{
+// Registers Base's twin that calls the interaction system's skills, as "<name>IS"
+template<class Base>
+void register_interaction_system_variant(BT::BehaviorTreeFactory & factory, const std::string & name)
+{
+  using Variant = social_bt_nodes::InteractionSystemVariant<Base>;
+  factory.registerNodeType<Variant>(name + "IS");
+  social_bt_nodes::bt_register_node_description(name + "IS", Variant::description());
+}
+}  // namespace
 
 // Plugin registration with extern "C" linkage for dynamic loading
 BT_REGISTER_NODES(factory)
@@ -89,6 +102,15 @@ BT_REGISTER_NODES(factory)
   social_bt_nodes::bt_register_node_description("Extract", social_bt_nodes::Extract::node_description);
   factory.registerNodeType<social_bt_nodes::AskYesNoQuestion>("AskYesNoQuestion");
   social_bt_nodes::bt_register_node_description("AskYesNoQuestion", social_bt_nodes::AskYesNoQuestion::node_description);
+  // The same interaction nodes, calling the interaction system's skills (/interaction/...)
+  // instead of simple_hri's (interaction_system_variant.hpp)
+  register_interaction_system_variant<social_bt_nodes::Speak>(factory, "Speak");
+  register_interaction_system_variant<social_bt_nodes::SpeakReactive>(factory, "SpeakReactive");
+  register_interaction_system_variant<social_bt_nodes::SpeakEnum>(factory, "SpeakEnum");
+  register_interaction_system_variant<social_bt_nodes::AskOpenQuestion>(factory, "AskOpenQuestion");
+  register_interaction_system_variant<social_bt_nodes::Listen>(factory, "Listen");
+  register_interaction_system_variant<social_bt_nodes::Extract>(factory, "Extract");
+  register_interaction_system_variant<social_bt_nodes::AskYesNoQuestion>(factory, "AskYesNoQuestion");
   factory.registerNodeType<social_bt_nodes::IsAvailable>("IsAvailable");
   social_bt_nodes::bt_register_node_description("IsAvailable", social_bt_nodes::IsAvailable::node_description);
   factory.registerNodeType<social_bt_nodes::IsTrue>("IsTrue");
