@@ -16,21 +16,19 @@
   <depend>vision_msgs</depend>
   <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>
-  <depend>nao_lola_sensor_msgs</depend>
   <depend>tf2</depend>
   <depend>tf2_ros</depend>
   <depend>tf2_geometry_msgs</depend>
   <depend>behaviortree_cpp</depend>
   <depend>ament_index_cpp</depend>
   <depend>simple_hri_interfaces</depend>
-  <depend>simple_perception_interfaces</depend>
+  <depend>perception_system_interfaces</depend>
   <depend>nav2_msgs</depend>
-  <depend>nao_pos_interfaces</depend>
-  <depend>nao_led_interfaces</depend>
+  <!-- Optional: the NAO nodes are built only when these are found (see CMakeLists.txt) -->
+  <!-- nao_lola_sensor_msgs, nao_pos_interfaces, nao_led_interfaces -->
 
   <!-- Python dependencies (legacy nodes) -->
   <depend>rclpy</depend>
-  <depend>yolo_msgs</depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

@@ -1,6 +1,9 @@
 #include "social_bt_nodes/bt_nodes/interaction/extract.hpp"
 #include "social_bt_nodes/bt_failure.hpp"
-#include "social_bt_nodes/bt_nodes/interaction/basic_skill_names.hpp"
+#include "social_bt_nodes/bt_template.hpp"
+
+#include <algorithm>
+#include <cctype>
 
 namespace social_bt_nodes
 {
@@ -32,7 +35,7 @@ BT::NodeStatus Extract::onStart()
   }
   
   if (!getInput("service_name", service_name_)) {
-    service_name_ = "/interaction/extract";
+    service_name_ = "/extract_service";
   }
   
   if (!getInput("timeout", timeout_ms_)) {
@@ -40,7 +43,6 @@ BT::NodeStatus Extract::onStart()
   }
   
   // Create service client if not already created or if service name changed
-  service_name_ = resolve_basic_skill(node_, service_name_);
   if (!client_ || client_->get_service_name() != service_name_) {
     client_ = node_->create_client<simple_hri_interfaces::srv::Extract>(service_name_);
   }
@@ -81,9 +83,25 @@ BT::NodeStatus Extract::onRunning()
     
     // The extracted information is in the result field
     std::string extracted_info = result->result;
-    RCLCPP_INFO(node_->get_logger(), 
+    RCLCPP_INFO(node_->get_logger(),
       "Extract: Extracted info: '%s'", extracted_info.c_str());
-    
+
+    // The service answers NONE when the field is not in the text and "ERROR: ..." when it failed.
+    // Neither is a value: the node fails and writes nothing (it used to write them and succeed, so
+    // a tree went on with "NONE" as the value)
+    const std::string value = trim_copy(extracted_info);
+    std::string upper = value;
+    std::transform(upper.begin(), upper.end(), upper.begin(),
+      [](unsigned char c) {return static_cast<char>(std::toupper(c));});
+    if (value.empty() || upper == "NONE") {
+      return bt_failure(
+        config(), registrationName(), "no '" + interest_ + "' found in the text",
+        "bt_value_not_found");
+    }
+    if (upper.rfind("ERROR", 0) == 0) {
+      return bt_failure(config(), registrationName(), "extraction service error: " + value);
+    }
+
     // Set output port with the extracted information
     setOutput("extracted_info", extracted_info);
     

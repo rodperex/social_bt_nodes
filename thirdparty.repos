@@ -1,13 +1,16 @@
 repositories:
-  thirdparty/yolo_ros:
+  # Perception (SetPerceptionTarget and the TF frame 'target'), and the 3D placement it uses
+  thirdparty/perception_system:
     type: git
-    url: https://github.com/mgonzs13/yolo_ros.git
+    url: https://github.com/geriabot/perception_system.git
+    version: b1b54bd
+  thirdparty/detection_3d_estimators:
+    type: git
+    url: https://github.com/rodperex/detection_3d_estimators.git
+    version: a41a3d8
   thirdparty/simple_hri:
     type: git
     url: git@github.com:rodperex/simple_hri.git
-  thirdparty/simple_perception:
-    type: git
-    url: git@github.com:rodperex/simple_perception.git
   thirdparty/audio_common:
     type: git
     url: git@github.com:rodperex/audio_common.git

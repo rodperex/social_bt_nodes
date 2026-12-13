@@ -1,6 +1,7 @@
 #ifndef SOCIAL_BT_NODES__BT_NODES__MOTION__NAVIGATE_TO_HPP_
 #define SOCIAL_BT_NODES__BT_NODES__MOTION__NAVIGATE_TO_HPP_
 
+#include <atomic>
 #include <chrono>
 #include <memory>
 #include <string>
@@ -35,7 +36,8 @@ public:
   void onHalted() override;
 
   static constexpr const char * node_description =
-    "Navigates to a target position using a Nav2 action server.";
+    "Navigates to a target position using a Nav2 action server, stopping stop_distance metres "
+    "short of it (0 = at the goal).";
 
   static BT::PortsList providedPorts()
   {
@@ -58,7 +60,12 @@ public:
         "Nav2 behavior tree XML path. Empty uses the package default truncated-path BT."),
       BT::InputPort<bool>(
         "use_truncated_path", true,
-        "Use the package default Nav2 BT that stops before the requested goal."),
+        "Use the package default Nav2 BT that stops stop_distance metres before the requested goal."),
+      BT::InputPort<double>(
+        "stop_distance", 1.0,
+        "How far short of the goal the robot stops, in metres (horizontal straight-line distance "
+        "to the goal); 0 = go to the goal. Used with the package default BT (behavior_tree empty "
+        "and use_truncated_path true)."),
       BT::InputPort<double>("timeout", 300.0, "Timeout for navigation in seconds"),
       BT::OutputPort<std::string>("error_msg", "Error message if navigation fails")
     };
@@ -77,7 +84,12 @@ private:
     const std::string & target_frame);
   geometry_msgs::msg::PoseStamped create_goal_pose_from_tf(
     const std::string & target_frame, const std::string & frame_id, double timeout);
-  std::string resolve_behavior_tree();
+  bool resolve_behavior_tree(double stop_distance, std::string & behavior_tree, std::string & error);
+  bool write_truncated_behavior_tree(
+    const std::string & source, double stop_distance, std::string & path, std::string & error);
+
+  // Truncation distance written in the package default BT (config/navigate_to_pose_truncated.xml)
+  static constexpr double kDefaultStopDistance = 1.0;
 
   rclcpp::Node::SharedPtr node_;
   rclcpp_action::Client<NavigateToPose>::SharedPtr action_client_;
@@ -88,9 +100,10 @@ private:
   std::chrono::steady_clock::time_point start_steady_time_;
   double timeout_;
   std::string error_msg_;
-  bool goal_accepted_;
-  bool goal_completed_;
-  bool goal_succeeded_;
+  // Written by the action client callbacks, read by the BT thread
+  std::atomic<bool> goal_accepted_;
+  std::atomic<bool> goal_completed_;
+  std::atomic<bool> goal_succeeded_;
 };
 
 }  // namespace social_bt_nodes
