@@ -22,10 +22,10 @@ bt_nodes:
       - name: "confirmed"
         direction: "Output"
         type: "bool"
-        description: "Output (bool): true for yes, false for no; written only when a reply was interpreted. Bind it only if a later node or step needs the answer."
+        description: "Output (bool): true for yes, false for no, an unclear reply or no reply; not written when 'question' is missing. Bind it only if a later node or step needs the answer."
     return:
       SUCCESS: "The reply was yes. Writes true to 'confirmed'."
-      FAILURE: "The reply was no or unclear. Writes false to 'confirmed' in that case. It also fails, writing nothing, when nobody replied, the speech services failed, or 'question' is missing."
+      FAILURE: "The reply was no or unclear, nobody replied, or the speech services failed; in each of these cases it writes false to 'confirmed'. If 'question' is missing, it fails without writing 'confirmed'."
 
   - name: "AskOpenQuestion"
     type: "Action"
