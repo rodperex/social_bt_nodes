@@ -60,7 +60,7 @@ public:
     options.goal_response_callback =
       [state, client](typename GoalHandle::SharedPtr handle) {
         if (handle && state->cancel_requested) {
-          client->async_cancel_goal(handle);
+          cancel_quietly(client, handle);
         }
       };
     goal_future_ = client_->async_send_goal(goal, options);
@@ -104,7 +104,7 @@ public:
     if (ready(goal_future_)) {
       auto handle = goal_future_.get();
       if (handle) {
-        client_->async_cancel_goal(handle);
+        cancel_quietly(client_, handle);
       }
     }
     // Not accepted yet: goal_response_callback cancels it when it is
@@ -118,6 +118,18 @@ private:
   {
     std::atomic<bool> cancel_requested{false};
   };
+
+  // A goal that ended while it was being halted (its result already received) is no longer known to the
+  // client: rclcpp_action throws UnknownGoalHandleError, which ended the executor when a tree halted a Speak
+  // just as it finished (E1b, 2026-12-14). There is nothing left to cancel then.
+  static void cancel_quietly(
+    const typename Client::SharedPtr & client, const typename GoalHandle::SharedPtr & handle)
+  {
+    try {
+      client->async_cancel_goal(handle);
+    } catch (const rclcpp_action::exceptions::UnknownGoalHandleError &) {
+    }
+  }
 
   template<class FutureT>
   static bool ready(const FutureT & future)
